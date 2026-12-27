@@ -57,6 +57,8 @@ A program is a folder with a `main.sql`, and a library that passes each of the p
 2. Run `./bin/run-program.sh <program-dir>` each time the program should run, with `INTEROP_CALLS` and `INTEROP_REPLIES` set to the paths of the two pipes.
    It runs the file with `sqlite3 -bail`, and its output, error output and exit code are those of `sqlite3`.
 
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+
 SQL has no statement that ends the `sqlite3` shell.
 To end a run early, the program's library writes an exit code to `<program-dir>/.build/exit-code` and makes the running statement fail.
 `bin/run-program.sh` then exits with that code, and leaves the message of that failure out of the error output.

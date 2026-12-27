@@ -12,6 +12,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 exit_code=0
 tab=$(printf '\t')
+launched="@launched${tab}tests.results_per_test${tab}tests.task_ids${tab}programs.stdout"
 
 # $1: name of the test, $2: main.sql, $3: the replies, one for each line
 run_program() {
@@ -29,8 +30,11 @@ run_program() {
     (
         exec 3<> "${dir}/calls" 4<> "${dir}/replies"
         while IFS= read -r reply; do
-            IFS= read -r call <&3
-            printf '%s\n' "${call}" >> "${dir}/calls.txt"
+            # An event such as @launched gets no reply, so the reply goes to the next call.
+            while IFS= read -r call <&3; do
+                printf '%s\n' "${call}" >> "${dir}/calls.txt"
+                case "${call}" in @*) ;; *) break ;; esac
+            done
             printf '%s\n' "${reply}" >&4
         done < "${dir}/replies.txt"
         # A reply that nobody has read yet is lost if both ends of its pipe close.
@@ -69,7 +73,8 @@ ok${tab}false
 ok
 ok${tab}true
 done"
-check complete calls.txt "move${tab}1
+check complete calls.txt "${launched}
+move${tab}1
 move${tab}4
 move${tab}4
 can_move${tab}10
@@ -88,7 +93,8 @@ SELECT
     move();
 SELECT 'never printed';" "ok
 error${tab}There is a wall."
-check refused calls.txt "move${tab}1
+check refused calls.txt "${launched}
+move${tab}1
 move${tab}3"
 check refused stdout.txt ""
 check refused stderr.txt ""
@@ -98,7 +104,8 @@ run_program syntax-error "SELECT move();
 SELECT 'hello'
 SELECT move();" "ok
 ok"
-check syntax-error calls.txt "move${tab}1"
+check syntax-error calls.txt "${launched}
+move${tab}1"
 check syntax-error exit.txt "1"
 if grep -q "^Parse error near line 2: " "${work}/syntax-error/stderr.txt"; then
     echo "ok: syntax-error: stderr.txt"
@@ -112,7 +119,8 @@ run_program run-time-error "SELECT move();
 SELECT * FROM missing;
 SELECT move();" "ok
 ok"
-check run-time-error calls.txt "move${tab}1"
+check run-time-error calls.txt "${launched}
+move${tab}1"
 check run-time-error stdout.txt ""
 check run-time-error stderr.txt "Parse error near line 2: no such table: missing"
 check run-time-error exit.txt "1"
