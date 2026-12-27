@@ -29,3 +29,14 @@ docker run \
     --workdir /opt/test-runner \
     --entrypoint /opt/test-runner/bin/run-tests.sh \
     exercism/test-runner
+
+docker run \
+    --rm \
+    --network none \
+    --read-only \
+    --mount type=bind,src="${PWD}/program-tests",dst=/opt/test-runner/program-tests \
+    --mount type=tmpfs,dst=/tmp \
+    --volume "${PWD}/bin/run-program-tests.sh:/opt/test-runner/bin/run-program-tests.sh" \
+    --workdir /opt/test-runner \
+    --entrypoint /opt/test-runner/bin/run-program-tests.sh \
+    exercism/test-runner
